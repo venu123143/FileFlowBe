@@ -213,13 +213,17 @@ export class S3Service {
 
     public async deleteFiles(keys: string[]) {
         if (keys.length === 0) return;
-        await this.s3Client.send(new DeleteObjectsCommand({
-            Bucket: config.S3.BUCKET_NAME,
-            Delete: {
-                Objects: keys.map(Key => ({ Key })),
-                Quiet: true,
-            },
-        }));
+        const S3_DELETE_BATCH_SIZE = 1000;
+        for (let i = 0; i < keys.length; i += S3_DELETE_BATCH_SIZE) {
+            const batch = keys.slice(i, i + S3_DELETE_BATCH_SIZE);
+            await this.s3Client.send(new DeleteObjectsCommand({
+                Bucket: config.S3.BUCKET_NAME,
+                Delete: {
+                    Objects: batch.map(Key => ({ Key })),
+                    Quiet: true,
+                },
+            }));
+        }
         await this.purgeCDNCache(keys);
     }
 
@@ -349,32 +353,46 @@ export class S3Service {
     }
 
     private async purgeCDNCache(keys: string[]) {
-        if (!config.CLOUDFLARE.API_TOKEN || !config.CLOUDFLARE.ZONE_ID) {
-            console.warn('Cloudflare API credentials not configured');
+        const apiToken = config.CLOUDFLARE.API_TOKEN?.trim();
+        const zoneId = config.CLOUDFLARE.ZONE_ID?.trim();
+        if (!apiToken || !zoneId) {
+            console.warn('[CDN] Cloudflare API credentials not configured — skipping cache purge');
             return;
         }
+        if (keys.length === 0) return;
 
+        // Cloudflare's purge_cache endpoint accepts at most 30 URLs per request.
+        const CF_PURGE_BATCH_SIZE = 30;
         const urls = keys.map(key => this.buildCDNUrl(key));
 
-        const response = await fetch(
-            `${constants.CLOUDFLARE_BASE_URL}/zones/${config.CLOUDFLARE.ZONE_ID}/purge_cache`,
-            {
-                method: 'POST',
-                headers: {
-                    'Authorization': `Bearer ${config.CLOUDFLARE.API_TOKEN}`,
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({ files: urls }),
+        for (let i = 0; i < urls.length; i += CF_PURGE_BATCH_SIZE) {
+            const batch = urls.slice(i, i + CF_PURGE_BATCH_SIZE);
+            try {
+                const response = await fetch(
+                    `${constants.CLOUDFLARE_BASE_URL}/zones/${zoneId}/purge_cache`,
+                    {
+                        method: 'POST',
+                        headers: {
+                            'Authorization': `Bearer ${apiToken}`,
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({ files: batch }),
+                    }
+                );
+
+                const result = await response.json() as { success: boolean; errors?: unknown[] };
+                if (!result.success) {
+                    // Best-effort: S3 deletion already succeeded, so don't abort DB cleanup
+                    console.warn(`[CDN] Cloudflare cache purge failed: ${JSON.stringify(result.errors)}`);
+                    return;
+                }
+            } catch (err) {
+                console.warn('[CDN] Cloudflare cache purge request error:', (err as Error).message);
+                return;
             }
-        );
-
-        const result = await response.json() as { success: boolean, errors: string[] };
-
-        if (!result.success) {
-            throw new Error(`Cloudflare API error: ${JSON.stringify(result.errors)}`);
         }
 
-        console.log('CDN cache purged successfully');
+        console.log(`[CDN] Cache purged successfully (${urls.length} URL(s))`);
     }
 }
 
