@@ -47,25 +47,27 @@ const accessibleFileWhere = (
     };
 };
 
+const FILE_FAVORITE_ATTRIBUTES = [
+    'id',
+    'owner_id',
+    'parent_id',
+    'name',
+    'is_folder',
+    'access_level',
+    'file_info',
+    'description',
+    'tags',
+    'metadata',
+    'last_accessed_at',
+    'created_at',
+    'updated_at',
+] as const;
+
 const favoriteInclude = (userId: string, search?: string, canAccessAllFiles: boolean = false) => ({
     model: db.File,
     as: 'file',
     required: true,
-    attributes: [
-        'id',
-        'owner_id',
-        'parent_id',
-        'name',
-        'is_folder',
-        'access_level',
-        'file_info',
-        'description',
-        'tags',
-        'metadata',
-        'last_accessed_at',
-        'created_at',
-        'updated_at',
-    ],
+    attributes: [...FILE_FAVORITE_ATTRIBUTES],
     where: {
         ...accessibleFileWhere(userId, canAccessAllFiles, 'file'),
         ...(search ? { name: { [Op.iLike]: `%${search}%` } } : {}),
@@ -78,7 +80,7 @@ const findAccessibleFileById = async (fileId: string, userId: string, canAccessA
             id: fileId,
             ...accessibleFileWhere(userId, canAccessAllFiles, 'File'),
         },
-        attributes: ['id'],
+        attributes: [...FILE_FAVORITE_ATTRIBUTES],
     });
 };
 
@@ -86,11 +88,9 @@ const findAccessibleFileByStoragePath = async (storagePath: string, userId: stri
     return db.File.findOne({
         where: {
             ...accessibleFileWhere(userId, canAccessAllFiles, 'File'),
-            file_info: {
-                storage_path: storagePath,
-            },
+            [Op.and]: [literal(`"File"."file_info"->>'storage_path' = ${db.connection.escape(storagePath)}`)],
         },
-        attributes: ['id'],
+        attributes: [...FILE_FAVORITE_ATTRIBUTES],
     });
 };
 

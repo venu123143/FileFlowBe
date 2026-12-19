@@ -28,7 +28,13 @@ const createFavorite = async (c: Context) => {
             file_id: file.id,
         });
 
-        const favoriteWithFile = await favoriteRepository.getFavoriteById(favorite.id, user.id, hasGlobalFileAccess);
+        const favoriteWithFile = {
+            id: favorite.id,
+            user_id: favorite.user_id,
+            file_id: favorite.file_id,
+            created_at: favorite.created_at,
+            file: file.toJSON(),
+        };
         return res.SuccessResponse(c, 201, { message: "Favorite created successfully", data: { favorite: favoriteWithFile } });
     } catch (error: any) {
         if (error instanceof UniqueConstraintError) {
