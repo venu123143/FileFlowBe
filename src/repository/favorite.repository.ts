@@ -1,6 +1,7 @@
 import db from "@/config/database";
 import type { FavoriteCreationAttributes } from "@/models/Favorite.model";
-import { Op, type Order } from "sequelize";
+import { AccessLevel } from "@/models/File.model";
+import { Op, literal, type Order, type WhereOptions } from "sequelize";
 
 type FavoriteSortBy = 'created_at' | 'name';
 type SortOrder = 'ASC' | 'DESC';
@@ -12,6 +13,38 @@ type FavoriteListOptions = {
     sortBy: FavoriteSortBy;
     sortOrder: SortOrder;
     canAccessAllFiles?: boolean;
+};
+
+/**
+ * A regular user can favorite and view any non-deleted file they own,
+ * any PUBLIC file, or any file actively shared with them (directly or via an ancestor folder).
+ * Admins can favorite and view any non-deleted file.
+ */
+const accessibleFileWhere = (
+    userId: string,
+    canAccessAllFiles: boolean = false,
+    tableAlias: string = 'file'
+): WhereOptions => {
+    if (canAccessAllFiles) {
+        return { deleted_at: null };
+    }
+
+    const escapedUserId = db.connection.escape(userId);
+    const sharedSubquery = literal(`EXISTS (
+        SELECT 1 FROM shares s
+        WHERE s.file_id = "${tableAlias}"."id"
+          AND s.shared_with_user_id = ${escapedUserId}
+          AND (s.expires_at IS NULL OR s.expires_at > NOW())
+    )`);
+
+    return {
+        deleted_at: null,
+        [Op.or]: [
+            { owner_id: userId },
+            { access_level: AccessLevel.PUBLIC },
+            sharedSubquery,
+        ],
+    };
 };
 
 const favoriteInclude = (userId: string, search?: string, canAccessAllFiles: boolean = false) => ({
@@ -34,8 +67,7 @@ const favoriteInclude = (userId: string, search?: string, canAccessAllFiles: boo
         'updated_at',
     ],
     where: {
-        deleted_at: null,
-        ...(!canAccessAllFiles ? { owner_id: userId } : {}),
+        ...accessibleFileWhere(userId, canAccessAllFiles, 'file'),
         ...(search ? { name: { [Op.iLike]: `%${search}%` } } : {}),
     },
 });
@@ -44,8 +76,7 @@ const findAccessibleFileById = async (fileId: string, userId: string, canAccessA
     return db.File.findOne({
         where: {
             id: fileId,
-            deleted_at: null,
-            ...(!canAccessAllFiles ? { owner_id: userId } : {}),
+            ...accessibleFileWhere(userId, canAccessAllFiles, 'File'),
         },
         attributes: ['id'],
     });
@@ -54,8 +85,7 @@ const findAccessibleFileById = async (fileId: string, userId: string, canAccessA
 const findAccessibleFileByStoragePath = async (storagePath: string, userId: string, canAccessAllFiles: boolean = false) => {
     return db.File.findOne({
         where: {
-            deleted_at: null,
-            ...(!canAccessAllFiles ? { owner_id: userId } : {}),
+            ...accessibleFileWhere(userId, canAccessAllFiles, 'File'),
             file_info: {
                 storage_path: storagePath,
             },
