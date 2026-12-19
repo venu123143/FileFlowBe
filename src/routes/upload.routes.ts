@@ -71,6 +71,13 @@ export class UploadRouter {
             validateQuery(uploadValidation.getAllFilesValidation),
             uploadController.getAllFiles
         )
+        // Admin: create DB records for bucket objects missing in the files table
+        this.router.post('/sync-storage',
+            Middleware.authMiddleware,
+            Middleware.checkPermissions([UserRole.ADMIN]),
+            validateBody(uploadValidation.syncStorageValidation),
+            uploadController.syncStorage
+        )
     }
 
     public getRouter() {

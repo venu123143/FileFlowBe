@@ -186,7 +186,20 @@ const getAllFilesValidation = Joi.object({
         })
 });
 
+// Validation for syncing bucket objects missing in DB (admin)
+const syncStorageValidation = Joi.object({
+    owner_id: Joi.string().uuid().optional()
+        .messages({ 'string.guid': 'owner_id must be a valid UUID' }),
+    parent_id: Joi.string().uuid().allow(null).optional()
+        .messages({ 'string.guid': 'parent_id must be a valid UUID' }),
+    prefix: Joi.string().trim().max(1024).allow('').optional(),
+    keys: Joi.array().items(Joi.string().trim().min(1).max(1024)).max(5000).optional(),
+    access_level: Joi.string().valid('public', 'private', 'protected').optional(),
+    dry_run: Joi.boolean().default(false),
+});
+
 export default {
+    syncStorageValidation,
     initiateUploadValidation,
     uploadChunkValidation,
     completeUploadValidation,

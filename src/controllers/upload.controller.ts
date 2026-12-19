@@ -10,6 +10,8 @@ import { addToAnalyticsQueue, AnalyticsEventType } from "@/core/analytics-queue"
 import { addCacheWarmJob } from "@/repository/cache.repository"
 import { CacheJobType } from "@/types/cache.types"
 import { canUserAccessStoragePaths } from "@/utils/file-access"
+import { syncStorageToDatabase } from "@/services/storage-sync.service"
+import { type AccessLevel } from "@/models/File.model"
 
 const uploadFile = async (c: Context) => {
     const user = c.get("user") as IUserAttributes
@@ -417,7 +419,43 @@ const getAllFiles = async (c: Context) => {
     }
 }
 
+/**
+ * Admin: insert DB records for objects present in the bucket but missing in `files`.
+ * Body: { owner_id?, parent_id?, prefix?, keys?, access_level?, dry_run? }
+ * owner_id defaults to the calling admin.
+ */
+const syncStorage = async (c: Context) => {
+    const user = c.get("user") as IUserAttributes
+    const body = c.get('validated') as {
+        owner_id?: string; parent_id?: string | null; prefix?: string; keys?: string[]; access_level?: AccessLevel; dry_run?: boolean
+    }
+
+    try {
+        const report = await syncStorageToDatabase({
+            ownerId: body.owner_id || (user.id as string),
+            parentId: body.parent_id ?? null,
+            prefix: body.prefix || undefined,
+            keys: body.keys,
+            accessLevel: body.access_level,
+            dryRun: body.dry_run,
+            log: (msg) => console.log(`[StorageSync] ${msg}`),
+        })
+
+        return res.SuccessResponse(c, 200, {
+            message: body.dry_run ? "Dry run completed" : "Storage synced successfully",
+            data: report,
+        })
+    } catch (error: any) {
+        const notFound = /not found/i.test(error.message)
+        return res.FailureResponse(c, notFound ? 404 : 500, {
+            message: "Failed to sync storage",
+            error: error.message,
+        })
+    }
+}
+
 export default {
+    syncStorage,
     getAllFiles,
     getPartsByUploadKey,
     initiateUpload,
