@@ -23,6 +23,10 @@ interface Config {
     REFRESH_TOKEN_HASH_SECRET: string;
     SESSION_SECRET: string;
     OTP_SECRET_KEY: string;
+    TWO_FACTOR: {
+        ISSUER: string;
+        ENCRYPTION_KEY: string;
+    };
     REDIS_URL: string;
     KAFKA_BROKERS: string[];
     KAFKA_CLIENT_ID: string,
@@ -63,6 +67,10 @@ const config: Config = {
     REFRESH_TOKEN_HASH_SECRET: process.env.REFRESH_TOKEN_HASH_SECRET!,
     SESSION_SECRET: process.env.SESSION_SECRET!,
     OTP_SECRET_KEY: process.env.OTP_SECRET_KEY!,
+    TWO_FACTOR: {
+        ISSUER: process.env.TWO_FACTOR_ISSUER || 'FileFlow',
+        ENCRYPTION_KEY: process.env.TWO_FACTOR_ENCRYPTION_KEY || process.env.SESSION_SECRET || process.env.JWT_REFRESH_SECRET || '',
+    },
     REDIS_URL: process.env.REDIS_URL || 'redis://localhost:6379',
     KAFKA_BROKERS: process.env.KAFKA_BROKERS?.split(',') || ['localhost:29092'],
     KAFKA_CLIENT_ID: process.env.KAFKA_CLIENT_ID || 'BOOKINGS_APP_CLIENT',

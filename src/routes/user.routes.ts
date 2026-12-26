@@ -19,8 +19,16 @@ export class AuthRouter {
     private initializeRoutes() {
         this.router.post('/signup', validateBody(userDtoValidation.signupValidation), AuthController.Signup);
         this.router.post('/login', validateBody(userDtoValidation.loginValidation), AuthController.Login);
+        this.router.post('/login/verify-2fa', validateBody(userDtoValidation.verifyTwoFactorLoginValidation), AuthController.verifyTwoFactorLogin);
         this.router.post('/logout', AuthMiddleware.authMiddleware, AuthController.logout);
         this.router.post('/logout-all', AuthMiddleware.authMiddleware, AuthController.logoutAll);
+
+        // Two-Factor Authentication (TOTP - Google/Microsoft Authenticator & any RFC 6238 app)
+        this.router.get('/2fa/status', AuthMiddleware.authMiddleware, AuthController.getTwoFactorStatus);
+        this.router.post('/2fa/setup', AuthMiddleware.authMiddleware, AuthController.setupTwoFactor);
+        this.router.post('/2fa/verify-setup', AuthMiddleware.authMiddleware, validateBody(userDtoValidation.verifyTwoFactorSetupValidation), AuthController.verifyTwoFactorSetup);
+        this.router.post('/2fa/disable', AuthMiddleware.authMiddleware, validateBody(userDtoValidation.disableTwoFactorValidation), AuthController.disableTwoFactor);
+        this.router.post('/2fa/backup-codes/regenerate', AuthMiddleware.authMiddleware, validateBody(userDtoValidation.regenerateBackupCodesValidation), AuthController.regenerateTwoFactorBackupCodes);
         this.router.get('/user/all', AuthMiddleware.authMiddleware, validateQuery(userDtoValidation.getAllUsersValidation), AuthController.getAllUsers);
         this.router.post('/user/verify-pin', AuthMiddleware.authMiddleware, validateBody(userDtoValidation.verifyPinValidation), AuthController.verifyPin);
         this.router.post('/user/set-pin', AuthMiddleware.authMiddleware, validateBody(userDtoValidation.setPinValidation), AuthController.setPin);

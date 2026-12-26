@@ -19,11 +19,14 @@ export interface IUserAttributes {
     is_active: boolean;
     email_verified: boolean;
     two_factor_enabled: boolean;
+    two_factor_secret?: string | null;
+    two_factor_backup_codes?: string[] | null;
+    two_factor_verified_at?: Date | null;
     preferences: Record<string, any>;
 }
 
 // Define the creation attributes (optional fields for creation)
-export interface UserCreationAttributes extends Optional<IUserAttributes, 'id' | 'storage_quota' | 'is_active' | 'email_verified' | 'two_factor_enabled' | 'preferences' | 'pin_hash'> { }
+export interface UserCreationAttributes extends Optional<IUserAttributes, 'id' | 'storage_quota' | 'is_active' | 'email_verified' | 'two_factor_enabled' | 'two_factor_secret' | 'two_factor_backup_codes' | 'two_factor_verified_at' | 'preferences' | 'pin_hash'> { }
 
 // Define the User model class
 export class User extends Model<IUserAttributes, UserCreationAttributes> implements IUserAttributes {
@@ -39,6 +42,9 @@ export class User extends Model<IUserAttributes, UserCreationAttributes> impleme
     declare is_active: boolean;
     declare email_verified: boolean;
     declare two_factor_enabled: boolean;
+    declare two_factor_secret?: string | null;
+    declare two_factor_backup_codes?: string[] | null;
+    declare two_factor_verified_at?: Date | null;
     declare preferences: Record<string, any>;
 
     // Timestamps
@@ -108,6 +114,18 @@ export const UserModel = (sequelize: Sequelize) => {
                 type: DataTypes.BOOLEAN,
                 defaultValue: false,
                 allowNull: false,
+            },
+            two_factor_secret: {
+                type: DataTypes.TEXT,
+                allowNull: true,
+            },
+            two_factor_backup_codes: {
+                type: DataTypes.JSONB,
+                allowNull: true,
+            },
+            two_factor_verified_at: {
+                type: DataTypes.DATE,
+                allowNull: true,
             },
             preferences: {
                 type: DataTypes.JSONB,

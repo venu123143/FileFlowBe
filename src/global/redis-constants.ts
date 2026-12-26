@@ -1,7 +1,15 @@
 // const USER_SESSION_PREFIX = 'session:user:';
 const ACCESS_TOKEN_PREFIX = 'access:token:';
+const TWO_FACTOR_SETUP_PREFIX = '2fa:setup:';
+const TWO_FACTOR_LOGIN_PREFIX = '2fa:login:';
+const TWO_FACTOR_ATTEMPTS_PREFIX = '2fa:attempts:';
+const TWO_FACTOR_LAST_STEP_PREFIX = '2fa:last-step:';
 
 export default {
     // USER_SESSION_PREFIX,
-    ACCESS_TOKEN_PREFIX
+    ACCESS_TOKEN_PREFIX,
+    TWO_FACTOR_SETUP_PREFIX,
+    TWO_FACTOR_LOGIN_PREFIX,
+    TWO_FACTOR_ATTEMPTS_PREFIX,
+    TWO_FACTOR_LAST_STEP_PREFIX,
 }
