@@ -120,11 +120,88 @@ const changePinValidation = Joi.object({
         }),
 });
 
+const verifyTwoFactorSetupValidation = Joi.object({
+    code: Joi.string()
+        .trim()
+        .pattern(/^\d{6}$/)
+        .required()
+        .messages({
+            "string.base": "Verification code must be a text value",
+            "string.empty": "Verification code is required",
+            "string.pattern.base": "Verification code must be a 6-digit number",
+            "any.required": "Verification code is required"
+        }),
+});
+
+const verifyTwoFactorLoginValidation = Joi.object({
+    mfa_token: Joi.string()
+        .trim()
+        .min(16)
+        .required()
+        .messages({
+            "string.empty": "2FA session token is required",
+            "any.required": "2FA session token is required"
+        }),
+    code: Joi.string()
+        .trim()
+        .min(6)
+        .max(12)
+        .required()
+        .messages({
+            "string.empty": "Authenticator or backup code is required",
+            "string.min": "Code must be at least 6 characters",
+            "string.max": "Code is too long",
+            "any.required": "Authenticator or backup code is required"
+        }),
+});
+
+const disableTwoFactorValidation = Joi.object({
+    password: Joi.string()
+        .min(1)
+        .required()
+        .messages({
+            "string.empty": "Current password is required",
+            "any.required": "Current password is required"
+        }),
+    code: Joi.string()
+        .trim()
+        .min(6)
+        .max(12)
+        .required()
+        .messages({
+            "string.empty": "Authenticator or backup code is required",
+            "any.required": "Authenticator or backup code is required"
+        }),
+});
+
+const regenerateBackupCodesValidation = Joi.object({
+    password: Joi.string()
+        .min(1)
+        .required()
+        .messages({
+            "string.empty": "Current password is required",
+            "any.required": "Current password is required"
+        }),
+    code: Joi.string()
+        .trim()
+        .pattern(/^\d{6}$/)
+        .required()
+        .messages({
+            "string.empty": "6-digit authenticator code is required",
+            "string.pattern.base": "Authenticator code must be a 6-digit number",
+            "any.required": "6-digit authenticator code is required"
+        }),
+});
+
 export default {
     loginValidation,
     signupValidation,
     getAllUsersValidation,
     setPinValidation,
     verifyPinValidation,
-    changePinValidation
+    changePinValidation,
+    verifyTwoFactorSetupValidation,
+    verifyTwoFactorLoginValidation,
+    disableTwoFactorValidation,
+    regenerateBackupCodesValidation,
 }

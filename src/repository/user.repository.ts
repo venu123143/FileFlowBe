@@ -29,6 +29,44 @@ const findUserByEmail = async (email: string) => {
     return await db.User.findOne({ where: { email }, raw: true });
 }
 
+const findUserById = async (user_id: string) => {
+    return await db.User.findOne({ where: { id: user_id }, raw: true });
+}
+
+/**
+ * Strip sensitive internal credentials before sending a user object to clients.
+ */
+const sanitizeUser = <T extends Record<string, any>>(user: T) => {
+    const {
+        password_hash: _passwordHash,
+        two_factor_secret: _twoFactorSecret,
+        two_factor_backup_codes: _twoFactorBackupCodes,
+        ...safeUser
+    } = user;
+    return safeUser;
+}
+
+const updateTwoFactorSettings = async (
+    user_id: string,
+    payload: {
+        two_factor_enabled: boolean;
+        two_factor_secret: string | null;
+        two_factor_backup_codes: string[] | null;
+        two_factor_verified_at: Date | null;
+    }
+) => {
+    const [affectedRows] = await db.User.update(payload, { where: { id: user_id } });
+    return affectedRows > 0;
+}
+
+const updateTwoFactorBackupCodes = async (user_id: string, backupCodes: string[]) => {
+    const [affectedRows] = await db.User.update(
+        { two_factor_backup_codes: backupCodes },
+        { where: { id: user_id } }
+    );
+    return affectedRows > 0;
+}
+
 const createUser = async (email: string, password: string, avatar_url: string, display_name: string) => {
     return await db.User.create({ email, password_hash: password, avatar_url, display_name, role: UserRole.USER });
 }
@@ -93,6 +131,10 @@ export default {
     deleteSessionByToken,
     findActiveSessionsByUserId,
     findUserByEmail,
+    findUserById,
+    sanitizeUser,
+    updateTwoFactorSettings,
+    updateTwoFactorBackupCodes,
     deactivateSessionByToken,
     createUser,
     getAllUsers,
